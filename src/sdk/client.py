@@ -13,6 +13,11 @@ class OrchestratorClient:
         self.api_key = api_key or os.getenv("AO_API_KEY", "")
         self._session = None
 
+        if not self.api_key:
+            raise ValueError(
+                "API key is required. Set AO_API_KEY environment variable or pass api_key argument."
+            )
+
     def _request(self, method: str, path: str, data: Dict = None) -> Dict:
         url = f"{self.base_url}/api/v2{path}"
         headers = {
