@@ -2,9 +2,13 @@
 
 import os
 import tempfile
-import resource
+import sys
 from typing import Dict, Optional
 from pathlib import Path
+
+# resource module is Unix-only
+if sys.platform != "win32":
+    import resource
 
 
 class ResourceLimits:

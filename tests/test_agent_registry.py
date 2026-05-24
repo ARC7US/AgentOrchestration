@@ -48,6 +48,38 @@ class TestAgentRegistry:
     def test_delete_nonexistent_agent(self):
         assert not self.registry.delete("nonexistent-id")
 
+    def test_register_with_valid_config(self):
+        """Test that registration succeeds with valid config fields."""
+        config = {
+            "max_tasks": 10,
+            "timeout": 300,
+            "retry_count": 3,
+            "environment": "production"
+        }
+        agent_id = self.registry.register("test-agent", "worker.processor", config)
+        agent = self.registry.get(agent_id)
+        assert agent["config"] == config
+
+    def test_register_with_unknown_config_fields_raises_error(self):
+        """Test that registration fails with unknown config fields."""
+        config = {
+            "max_tasks": 10,
+            "unknown_field": "value",
+            "another_unknown": 123
+        }
+        with pytest.raises(ValueError, match="Unknown configuration fields"):
+            self.registry.register("test-agent", "worker.processor", config)
+
+    def test_register_with_empty_config(self):
+        """Test that registration succeeds with empty config."""
+        agent_id = self.registry.register("test-agent", "worker.processor", {})
+        assert agent_id is not None
+
+    def test_register_with_none_config(self):
+        """Test that registration succeeds with None config."""
+        agent_id = self.registry.register("test-agent", "worker.processor", None)
+        assert agent_id is not None
+
 # 2019-01-23T10:28:57 update
 
 # 2019-01-28T18:15:57 update

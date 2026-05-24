@@ -17,12 +17,35 @@ class AgentStatus(Enum):
 
 
 class AgentRegistry:
+    # Valid configuration fields for agents
+    VALID_CONFIG_FIELDS = {
+        "max_tasks", "timeout", "retry_count", "environment",
+        "resources", "dependencies", "metadata", "schedule"
+    }
+
     def __init__(self, storage_backend: str = "memory"):
         self.storage_backend = storage_backend
         self._agents: Dict[str, Dict[str, Any]] = {}
         self._index: Dict[str, List[str]] = {}
 
+    def _validate_config(self, config: Dict[str, Any]) -> None:
+        """Validate configuration fields against schema.
+
+        Raises ValueError if unknown fields are detected.
+        """
+        if not config:
+            return
+
+        unknown_fields = set(config.keys()) - self.VALID_CONFIG_FIELDS
+        if unknown_fields:
+            raise ValueError(
+                f"Unknown configuration fields: {unknown_fields}. "
+                f"Valid fields are: {self.VALID_CONFIG_FIELDS}"
+            )
+
     def register(self, name: str, agent_type: str, config: Optional[Dict] = None) -> str:
+        self._validate_config(config or {})
+
         agent_id = str(uuid.uuid4())
         timestamp = time.time()
         self._agents[agent_id] = {
