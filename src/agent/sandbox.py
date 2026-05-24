@@ -1,10 +1,14 @@
 """Agent Sandbox — Isolated execution environment for agents."""
 
 import os
+import sys
 import tempfile
-import resource
 from typing import Dict, Optional
 from pathlib import Path
+
+# resource module is Unix-only
+if sys.platform != "win32":
+    import resource
 
 
 class ResourceLimits:
@@ -22,6 +26,9 @@ class AgentSandbox:
     def create(self, agent_id: str, limits: Optional[ResourceLimits] = None) -> Path:
         sandbox_path = self.base_path / agent_id
         sandbox_path.mkdir(parents=True, exist_ok=True)
+        # Set restrictive permissions (owner-only) on POSIX systems
+        if sys.platform != "win32":
+            os.chmod(sandbox_path, 0o700)
         self._sandboxes[agent_id] = sandbox_path
         return sandbox_path
 
