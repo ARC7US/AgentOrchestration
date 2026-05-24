@@ -44,6 +44,37 @@ class Config:
                 return default
         return current
 
+    def get_bool(self, key: str, default: bool = False) -> bool:
+        """Get a boolean value from config.
+
+        Accepted true values: True, 1, "1", "true", "yes", "on" (case-insensitive)
+        Accepted false values: False, 0, "0", "false", "no", "off" (case-insensitive)
+
+        Raises ValueError for unsupported boolean strings.
+        """
+        value = self.get(key, default)
+
+        if isinstance(value, bool):
+            return value
+
+        if isinstance(value, int):
+            if value in (0, 1):
+                return bool(value)
+            raise ValueError(f"Unsupported boolean integer for key '{key}': {value}")
+
+        if isinstance(value, str):
+            normalized = value.strip().lower()
+            if normalized in ("true", "1", "yes", "on"):
+                return True
+            if normalized in ("false", "0", "no", "off"):
+                return False
+            raise ValueError(f"Unsupported boolean string for key '{key}': {value!r}")
+
+        if value is None:
+            return default
+
+        raise ValueError(f"Unsupported boolean type for key '{key}': {type(value).__name__}")
+
     def set(self, key: str, value: Any) -> None:
         self._set_nested(key, value)
 

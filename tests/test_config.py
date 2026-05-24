@@ -1,4 +1,5 @@
 import pytest
+import os
 from src.common.config import Config
 
 
@@ -31,6 +32,148 @@ class TestConfig:
         data = config.to_dict()
         assert data["key1"] == "value1"
         assert data["key2"] == "value2"
+
+
+class TestGetBool:
+    """Test get_bool method for boolean flag handling."""
+
+    def test_bool_true(self):
+        config = Config()
+        config.set("flag", True)
+        assert config.get_bool("flag") is True
+
+    def test_bool_false(self):
+        config = Config()
+        config.set("flag", False)
+        assert config.get_bool("flag") is False
+
+    def test_string_true(self):
+        config = Config()
+        config.set("flag", "true")
+        assert config.get_bool("flag") is True
+
+    def test_string_false(self):
+        config = Config()
+        config.set("flag", "false")
+        assert config.get_bool("flag") is False
+
+    def test_string_yes(self):
+        config = Config()
+        config.set("flag", "yes")
+        assert config.get_bool("flag") is True
+
+    def test_string_no(self):
+        config = Config()
+        config.set("flag", "no")
+        assert config.get_bool("flag") is False
+
+    def test_string_on(self):
+        config = Config()
+        config.set("flag", "on")
+        assert config.get_bool("flag") is True
+
+    def test_string_off(self):
+        config = Config()
+        config.set("flag", "off")
+        assert config.get_bool("flag") is False
+
+    def test_string_1(self):
+        config = Config()
+        config.set("flag", "1")
+        assert config.get_bool("flag") is True
+
+    def test_string_0(self):
+        config = Config()
+        config.set("flag", "0")
+        assert config.get_bool("flag") is False
+
+    def test_int_1(self):
+        config = Config()
+        config.set("flag", 1)
+        assert config.get_bool("flag") is True
+
+    def test_int_0(self):
+        config = Config()
+        config.set("flag", 0)
+        assert config.get_bool("flag") is False
+
+    def test_case_insensitive(self):
+        config = Config()
+        config.set("flag", "TRUE")
+        assert config.get_bool("flag") is True
+
+        config.set("flag", "False")
+        assert config.get_bool("flag") is False
+
+        config.set("flag", "YES")
+        assert config.get_bool("flag") is True
+
+        config.set("flag", "NO")
+        assert config.get_bool("flag") is False
+
+    def test_whitespace_handling(self):
+        config = Config()
+        config.set("flag", "  true  ")
+        assert config.get_bool("flag") is True
+
+        config.set("flag", "  false  ")
+        assert config.get_bool("flag") is False
+
+    def test_unsupported_string_raises_error(self):
+        config = Config()
+        config.set("flag", "maybe")
+        with pytest.raises(ValueError, match="Unsupported boolean string"):
+            config.get_bool("flag")
+
+    def test_unsupported_int_raises_error(self):
+        config = Config()
+        config.set("flag", 42)
+        with pytest.raises(ValueError, match="Unsupported boolean integer"):
+            config.get_bool("flag")
+
+    def test_unsupported_type_raises_error(self):
+        config = Config()
+        config.set("flag", [1, 2, 3])
+        with pytest.raises(ValueError, match="Unsupported boolean type"):
+            config.get_bool("flag")
+
+    def test_missing_key_returns_default(self):
+        config = Config()
+        assert config.get_bool("nonexistent") is False
+        assert config.get_bool("nonexistent", default=True) is True
+
+    def test_none_returns_default(self):
+        config = Config()
+        config.set("flag", None)
+        assert config.get_bool("flag") is False
+        assert config.get_bool("flag", default=True) is True
+
+    def test_nested_key(self):
+        config = Config()
+        config.set("features.debug", "true")
+        assert config.get_bool("features.debug") is True
+
+    def test_env_override(self):
+        os.environ["AO_FEATURES_DEBUG"] = "true"
+        try:
+            config = Config()
+            assert config.get_bool("features.debug") is True
+        finally:
+            del os.environ["AO_FEATURES_DEBUG"]
+
+    def test_regression_string_false_not_treated_as_true(self):
+        """Regression test: string 'false' should not be treated as True."""
+        config = Config()
+        config.set("feature.enabled", "false")
+        # This is the bug: bool("false") == True in Python
+        # get_bool should handle this correctly
+        assert config.get_bool("feature.enabled") is False
+
+    def test_regression_string_0_not_treated_as_true(self):
+        """Regression test: string '0' should not be treated as True."""
+        config = Config()
+        config.set("feature.enabled", "0")
+        assert config.get_bool("feature.enabled") is False
 
 # 2019-02-01T18:58:35 update
 
